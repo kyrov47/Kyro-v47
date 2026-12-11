@@ -1,31 +1,26 @@
 name: Build Kyro APK
-
-on:
-  push:
-  workflow_dispatch:
-
-permissions:
-  contents: write
-
+on: workflow_dispatch
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Unzip project
-        run: unzip -q kyro_ultimate.zip -d project
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-
-      - uses: android-actions/setup-android@v3
-
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.9
-
-      - name: Build debug APK
-        working-dire
+          gradle-version: 8.7
+      - name: Unpack project and download the hand model
+        run: |
+          unzip -q kyro_project.zip -d proj
+          mkdir -p proj/app/src/main/assets
+          curl -L -o proj/app/src/main/assets/hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+      - name: Build
+        working-directory: proj
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kyro-apk
+          path: proj/app/build/outputs/apk/debug/app-debug.apk
